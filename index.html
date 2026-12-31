@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: https:;" />
+  <title>PaperOrchestra — Private Local Workspace</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #192132;
+      --border: #263147;
+      --text: #e6edf7;
+      --muted: #93a4be;
+      --accent: #5b9dff;
+      --accent-hover: #7ab1ff;
+      --accent-soft: rgba(91, 157, 255, 0.14);
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --code-bg: #080b11;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 24, 38, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .nav {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0.9rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      font-weight: 700;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--success);
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0.42rem 0.85rem;
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+    .tab-btn.active {
+      color: var(--text);
+      background: var(--accent-soft);
+      border-color: rgba(91, 157, 255, 0.35);
+    }
+
+    main {
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.25rem 3rem;
+      flex: 1;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .hero {
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.35rem;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.96rem;
+      max-width: 760px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .card .desc {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 0.85rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #c8d3e6;
+      margin-bottom: 0.35rem;
+      margin-top: 0.75rem;
+    }
+
+    label:first-of-type { margin-top: 0; }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--code-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: border-color 0.15s ease;
+    }
+
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 1rem;
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #06101e;
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover { background: var(--accent-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover { background: #222d44; }
+
+    .btn-danger {
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.22); }
+
+    .output-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      max-height: 520px;
+      overflow-y: auto;
+      color: #dbe6f5;
+    }
+
+    .status {
+      font-size: 0.82rem;
+      color: var(--success);
+      margin-left: auto;
+    }
+
+    .code-block {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 0.65rem;
+      overflow: hidden;
+    }
+
+    .code-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.4rem 0.75rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { color: var(--text); border-color: var(--muted); }
+
+    pre {
+      padding: 0.85rem;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    .note {
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.86rem;
+      color: #d0dcf0;
+      margin-top: 0.85rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 1.25rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>PaperOrchestra Private</span>
+        <span class="pill">100% Local &bull; Free</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="workspace">Workspace</button>
+        <button class="tab-btn" data-tab="output">Draft &amp; Export</button>
+        <button class="tab-btn" data-tab="setup">Local Python Setup</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- WORKSPACE TAB -->
+    <section id="workspace" class="panel active">
+      <div class="hero">
+        <h1>Private Research Paper Workspace</h1>
+        <p>All notes, ideas, citations, and generated drafts stay strictly inside your browser's local storage. No server uploads, no accounts, and no credit fees.</p>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Paper Metadata</h2>
+          <p class="desc">Configure your paper title, author details, and output template.</p>
+
+          <label for="paperTitle">Paper Title</label>
+          <input type="text" id="paperTitle" placeholder="e.g., British Maritime Trade Networks in Penang and the Malay World (1768–1794)" />
+
+          <label for="paperAuthor">Author(s)</label>
+          <input type="text" id="paperAuthor" placeholder="e.g., Enoch Oh Chong Yang" />
+
+          <label for="paperTemplate">Template Format</label>
+          <select id="paperTemplate">
+            <option value="humanities_latex">Academic History / Humanities (LaTeX)</option>
+            <option value="cvpr2025">CVPR 2025 Conference (LaTeX)</option>
+            <option value="markdown">Structured Manuscript (Markdown)</option>
+          </select>
+
+          <label for="citationStyle">Citation Style</label>
+          <select id="citationStyle">
+            <option value="APA 7th Edition">APA 7th Edition</option>
+            <option value="Chicago 17th Edition">Chicago Manual of Style (17th Ed.)</option>
+            <option value="BibTeX">BibTeX Keys</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <h2>Key References &amp; Sources</h2>
+          <p class="desc">Paste one source or citation per line (primary sources, books, journal articles).</p>
+          <label for="references">Bibliography / Primary Sources</label>
+          <textarea id="references" style="min-height: 225px;" placeholder="e.g.,&#10;Francis Light Letters Collection, MS 40320, Universiti Sains Malaysia.&#10;Haslindawati binti Saari, Thesis on 18th-Century Penang Trade."></textarea>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2><code>idea_sparse.md</code> — Core Idea &amp; Objectives</h2>
+          <p class="desc">Outline your research question, thesis statement, objectives, and scope.</p>
+          <textarea id="ideaSparse" placeholder="Write your core research idea, objectives, research questions, and scope here..."></textarea>
+        </div>
+
+        <div class="card">
+          <h2><code>experimental_log.md</code> — Findings &amp; Evidence</h2>
+          <p class="desc">Paste your archival notes, data logs, themes, or experimental results.</p>
+          <textarea id="experimentalLog" placeholder="Write your primary evidence, folio notes, findings, or experimental logs here..."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-top: 0;">
+          <button class="btn" id="generateBtn">Generate Draft</button>
+          <button class="btn btn-secondary" id="saveBtn">Save Locally</button>
+          <button class="btn btn-secondary" id="downloadInputsBtn">Export Raw Materials (.md)</button>
+          <button class="btn btn-danger" id="clearBtn">Clear All</button>
+          <span class="status" id="statusMsg"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- OUTPUT TAB -->
+    <section id="output" class="panel">
+      <div class="hero">
+        <h1>Generated Manuscript Draft</h1>
+        <p>Preview, copy, or download your compiled draft in LaTeX or Markdown format, ready for Overleaf or your local PaperOrchestra pipeline.</p>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-top: 0; margin-bottom: 1rem;">
+          <button class="btn" id="copyOutputBtn">Copy Draft</button>
+          <button class="btn btn-secondary" id="downloadTexBtn">Download .tex</button>
+          <button class="btn btn-secondary" id="downloadMdBtn">Download .md</button>
+          <span class="status" id="outputStatus"></span>
+        </div>
+        <div class="output-box" id="draftOutput">Click "Generate Draft" in the Workspace tab to build your manuscript from your notes.</div>
+      </div>
+    </section>
+
+    <!-- SETUP TAB -->
+    <section id="setup" class="panel">
+      <div class="hero">
+        <h1>Run the Full Official Pipeline Locally</h1>
+        <p>GitHub Pages (<code>index.html</code>) is static HTTPS hosting. To run the multi-agent Python backend for free with your own API key, run <code>google-research/paper-orchestra</code> on your computer.</p>
+      </div>
+
+      <div class="card">
+        <h2>1. Clone &amp; Install (Free &amp; Open-Source)</h2>
+        <div class="code-block">
+          <div class="code-bar"><span>bash</span><button class="copy-btn" data-copy="cmd1">Copy</button></div>
+<pre id="cmd1">git clone https://github.com/google-research/paper-orchestra.git
+cd paper-orchestra
+conda create -n paper_orchestra python=3.11
+conda activate paper_orchestra
+pip install -r requirements.txt</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Add Your Private API Key (<code>.env</code>)</h2>
+        <div class="code-block">
+          <div class="code-bar"><span>.env</span><button class="copy-btn" data-copy="cmd2">Copy</button></div>
+<pre id="cmd2">GEMINI_API_KEY=your_api_key_here</pre>
+        </div>
+        <div class="note">Keep <code>.env</code> and your personal draft folders in <code>.gitignore</code> so they are never pushed to GitHub.</div>
+      </div>
+
+      <div class="card">
+        <h2>3. Launch the Local Streamlit Web UI or CLI</h2>
+        <div class="code-block">
+          <div class="code-bar"><span>bash (Web UI)</span><button class="copy-btn" data-copy="cmd3">Copy</button></div>
+<pre id="cmd3">streamlit run frontend/app.py</pre>
+        </div>
+        <div class="code-block">
+          <div class="code-bar"><span>bash (CLI)</span><button class="copy-btn" data-copy="cmd4">Copy</button></div>
+<pre id="cmd4">python paper_writing_cli.py \
+  --raw_materials_dir /path/to/your_notes/ \
+  --latex_template_dir templates/cvpr2025 \
+  --output_dir /path/to/your_output/ \
+  --use_plotting true</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    PaperOrchestra Private Workspace &bull; Self-contained HTTPS <code>index.html</code> &bull; Data saved locally in your browser only
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "paperorchestra_private_workspace_v1";
+    const fields = ["paperTitle", "paperAuthor", "paperTemplate", "citationStyle", "references", "ideaSparse", "experimentalLog"];
+
+    const el = (id) => document.getElementById(id);
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        el(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function showStatus(id, msg) {
+      const target = el(id);
+      target.textContent = msg;
+      setTimeout(() => { if (target.textContent === msg) target.textContent = ""; }, 2500);
+    }
+
+    function getState() {
+      const state = {};
+      fields.forEach((f) => { state[f] = el(f).value; });
+      return state;
+    }
+
+    function saveState(silent = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(getState()));
+      if (!silent) showStatus("statusMsg", "Saved locally");
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const state = JSON.parse(raw);
+        fields.forEach((f) => { if (state[f] !== undefined) el(f).value = state[f]; });
+      } catch (e) {}
+    }
+
+    fields.forEach((f) => el(f).addEventListener("input", () => saveState(true)));
+
+    function buildDraft() {
+      const s = getState();
+      const title = s.paperTitle.trim() || "Untitled Research Manuscript";
+      const author = s.paperAuthor.trim() || "Anonymous Author";
+      const idea = s.ideaSparse.trim() || "[Add your research idea, objectives, and scope in idea_sparse.md]";
+      const log = s.experimentalLog.trim() || "[Add your archival notes, data, or findings in experimental_log.md]";
+      const refs = s.references.split("\n").map((r) => r.trim()).filter(Boolean);
+
+      if (s.paperTemplate === "markdown") {
+        const refBlock = refs.length ? refs.map((r, i) => `${i + 1}. ${r}`).join("\n") : "- [No references added yet]";
+        return `# ${title}
+
+**Author:** ${author}  
+**Citation Style:** ${s.citationStyle}
+
+## 1. Abstract
+This draft synthesizes the research objectives and primary findings outlined in the local workspace materials.
+
+## 2. Introduction & Research Objectives
+${idea}
+
+## 3. Findings & Primary Evidence
+${log}
+
+## 4. Discussion & Conclusion
+Further synthesis and thematic analysis should integrate the primary evidence above with existing scholarship.
+
+## 5. References (${s.citationStyle})
+${refBlock}
+`;
+      }
+
+      const refItems = refs.length
+        ? refs.map((r) => `  \\item ${r}`).join("\n")
+        : "  \\item [Add references in the Workspace tab]";
+
+      const docClass = s.paperTemplate === "cvpr2025" ? "\\documentclass[10pt,twocolumn,letterpaper]{article}" : "\\documentclass[12pt,a4paper]{article}";
+
+      return `${docClass}
+\\usepackage[utf8]{inputenc}
+\\usepackage[margin=1in]{geometry}
+\\usepackage{hyperref}
+
+\\title{${title}}
+\\author{${author}}
+\\date{\\today}
+
+\\begin{document}
+\\maketitle
+
+\\begin{abstract}
+This manuscript draft compiles the research objectives, methodological notes, and primary evidence prepared locally in PaperOrchestra Private.
+\\end{abstract}
+
+\\section{Introduction and Research Objectives}
+${idea}
+
+\\section{Evidence, Findings, and Analysis}
+${log}
+
+\\section{Conclusion}
+The evidence documented above establishes the basis for further scholarly discussion and revision.
+
+\\section*{References (${s.citationStyle})}
+\\begin{itemize}
+${refItems}
+\\end{itemize}
+
+\\end{document}
+`;
+    }
+
+    function downloadFile(filename, content, type = "text/plain") {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    el("generateBtn").addEventListener("click", () => {
+      saveState(true);
+      el("draftOutput").textContent = buildDraft();
+      document.querySelector('[data-tab="output"]').click();
+      showStatus("outputStatus", "Draft generated");
+    });
+
+    el("saveBtn").addEventListener("click", () => saveState(false));
+
+    el("downloadInputsBtn").addEventListener("click", () => {
+      const s = getState();
+      const md = `# idea_sparse.md\n\n${s.ideaSparse}\n\n---\n\n# experimental_log.md\n\n${s.experimentalLog}\n\n---\n\n# References (${s.citationStyle})\n\n${s.references}\n`;
+      downloadFile("raw_materials.md", md, "text/markdown");
+      showStatus("statusMsg", "Exported raw_materials.md");
+    });
+
+    el("clearBtn").addEventListener("click", () => {
+      if (!confirm("Clear all locally saved notes and draft fields?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      fields.forEach((f) => { el(f).value = ""; });
+      el("draftOutput").textContent = "Workspace cleared.";
+      showStatus("statusMsg", "Cleared");
+    });
+
+    el("copyOutputBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(el("draftOutput").textContent).then(() => {
+        showStatus("outputStatus", "Copied to clipboard");
+      });
+    });
+
+    el("downloadTexBtn").addEventListener("click", () => {
+      downloadFile("manuscript.tex", el("draftOutput").textContent, "application/x-tex");
+      showStatus("outputStatus", "Downloaded manuscript.tex");
+    });
+
+    el("downloadMdBtn").addEventListener("click", () => {
+      downloadFile("manuscript.md", el("draftOutput").textContent, "text/markdown");
+      showStatus("outputStatus", "Downloaded manuscript.md");
+    });
+
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const text = el(btn.dataset.copy).innerText;
+        navigator.clipboard.writeText(text).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        });
+      });
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
